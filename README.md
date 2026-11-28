@@ -93,20 +93,10 @@ The following parameters are set in the Helm chart to optimize Cilium for Talos 
 
 ### Gateway API Configuration
 
-#### `gatewayAPI.enabled=true`
+#### `gatewayAPI.enabled=false`
 
-- **Purpose**: Enables Kubernetes Gateway API support
-- **Why needed**: Provides support for the modern Gateway API specification, allowing for more flexible and powerful ingress configurations
-
-#### `gatewayAPI.enableAlpn=true`
-
-- **Purpose**: Enables ALPN (Application-Layer Protocol Negotiation) support
-- **Why needed**: Allows Gateway API to negotiate protocols like HTTP/2 and gRPC at the application layer, improving performance and compatibility
-
-#### `gatewayAPI.enableAppProtocol=true`
-
-- **Purpose**: Enables application protocol support
-- **Why needed**: Allows Gateway API to understand and route application-specific protocols beyond HTTP/HTTPS
+- **Purpose**: Disables Cilium's Gateway API controller
+- **Why needed**: Ingress is handled by Traefik, so no Gateway API resource is reconciled by Cilium. When enabled, the operator requires the Gateway API CRD versions its release was built against: Cilium 1.18 looks up `TLSRoute` in `v1alpha2`, which Gateway API v1.7.0 (standard channel) no longer serves, and the operator then exits at startup (`no matches for kind "TLSRoute" in version "gateway.networking.k8s.io/v1alpha2"`). Re-enable it only together with a Gateway API version supported by the Cilium release
 
 ### LoadBalancer Configuration
 

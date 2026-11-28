@@ -40,9 +40,7 @@ helm template \
   --set defaultLBServiceIPAM=lbipam \
   --set lbExternalClusterIP=true \
   --set devices=eth+ \
-  --set gatewayAPI.enabled=true \
-  --set gatewayAPI.enableAlpn=true \
-  --set gatewayAPI.enableAppProtocol=true \
+  --set gatewayAPI.enabled=false \
   --set hubble.enabled=false \
   --set hubble.relay.enabled=false \
   --set hubble.ui.enabled=false \
