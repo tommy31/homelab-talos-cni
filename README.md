@@ -27,6 +27,24 @@ The script accepts the following environment variables:
 - `POD_CIDR`: Pod CIDR range (default: `10.244.0.0/16`)
 - `SERVICE_CIDR`: Service CIDR range (default: `10.96.0.0/12`)
 
+Any argument given to the script is passed to `helm template`, after the values above.
+
+### Variant that keeps the client source IP (DSR over Geneve)
+
+`manifests/cilium-cni-1.20.6-dsr.yaml` is generated with three more values:
+
+```bash
+OUTPUT_FILE="${PWD}/manifests/cilium-cni-1.20.6-dsr.yaml" ./generate-cilium-manifest.sh \
+  --set tunnelProtocol=geneve \
+  --set loadBalancer.mode=dsr \
+  --set loadBalancer.dsrDispatch=geneve
+```
+
+- **Purpose**: a `LoadBalancer` service with `externalTrafficPolicy: Cluster` receives the real client address. Without DSR, the node that announces the address forwards the request to another node and replaces the source with its own.
+- **Why Geneve**: in tunnel mode, Cilium only supports DSR when the tunnel is Geneve, see [Direct Server Return with Geneve](https://docs.cilium.io/en/v1.20/network/kubernetes/kubeproxy-free/#direct-server-return-dsr-with-geneve). `externalTrafficPolicy: Local` is not an option here: the L2 announcements documentation states it is incompatible with them.
+- **Cost**: the tunnel changes from VXLAN (UDP 8472) to Geneve (UDP 6081). Nodes that run different tunnel protocols cannot reach each other's pods, so pod traffic between nodes is cut while the agents restart.
+- **Reply path**: the node that runs the backend answers the client directly, with the service address as source. The network must let a node send packets from an address it does not announce.
+
 ## Helm Chart Parameters Explained
 
 The following parameters are set in the Helm chart to optimize Cilium for Talos Linux:
