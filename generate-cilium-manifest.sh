@@ -44,6 +44,7 @@ helm template \
   --set hubble.enabled=false \
   --set hubble.relay.enabled=false \
   --set hubble.ui.enabled=false \
+  "$@" \
   > "${OUTPUT_FILE}"
 
   # --set gatewayAPI.enabled=true \
