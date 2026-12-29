@@ -22,7 +22,7 @@ Run the generation script:
 
 The script accepts the following environment variables:
 
-- `CILIUM_VERSION`: Cilium version to use (default: `1.18.4`)
+- `CILIUM_VERSION`: Cilium version to use (default: `1.18.18`)
 - `OUTPUT_FILE`: Output path for the generated manifest (default: `manifests/cilium-cni-${CILIUM_VERSION}.yaml`)
 - `POD_CIDR`: Pod CIDR range (default: `10.244.0.0/16`)
 - `SERVICE_CIDR`: Service CIDR range (default: `10.96.0.0/12`)
