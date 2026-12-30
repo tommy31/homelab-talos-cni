@@ -45,6 +45,26 @@ OUTPUT_FILE="${PWD}/manifests/cilium-cni-1.20.6-dsr.yaml" ./generate-cilium-mani
 - **Cost**: the tunnel changes from VXLAN (UDP 8472) to Geneve (UDP 6081). Nodes that run different tunnel protocols cannot reach each other's pods, so pod traffic between nodes is cut while the agents restart.
 - **Reply path**: the node that runs the backend answers the client directly, with the service address as source. The network must let a node send packets from an address it does not announce.
 
+### Variant with Hubble flow metrics
+
+`manifests/cilium-cni-1.20.6-dsr-hubble.yaml` is the DSR variant above with Hubble enabled and its flow metrics exposed:
+
+```bash
+OUTPUT_FILE="${PWD}/manifests/cilium-cni-1.20.6-dsr-hubble.yaml" ./generate-cilium-manifest.sh \
+  --set tunnelProtocol=geneve \
+  --set loadBalancer.mode=dsr \
+  --set loadBalancer.dsrDispatch=geneve \
+  --set hubble.enabled=true \
+  --set-string hubble.listenAddress= \
+  --set hubble.tls.enabled=false \
+  --set-json 'hubble.metrics.enabled=["flow:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload"]'
+```
+
+- **Purpose**: each Cilium agent counts the flows it sees, per source and destination workload, and serves the counters as Prometheus metrics on port 9965 (`hubble_flows_processed_total`). They show which pods talk to each other, which the ingress proxy metrics cannot.
+- **Why no Relay and no TLS**: an empty `hubble.listenAddress` keeps the Hubble API on the agent's local socket, so nothing has to be encrypted. With Relay, `helm template` renders a CA and private keys into the manifest, and this repository is public. The price is that Hubble UI and the `hubble` CLI, which both need Relay, do not work with this variant.
+- **Cost**: the agents run on the host network, so port 9965 opens on every node address, in clear and without authentication. The metrics reveal which workloads exchange traffic.
+- **Rollout**: the agents restart node by node. Hubble was disabled in `52d679d` while L2 announcements were being debugged, without evidence that it was the cause: check that `LoadBalancer` addresses still answer after the rollout.
+
 ## Helm Chart Parameters Explained
 
 The following parameters are set in the Helm chart to optimize Cilium for Talos Linux:
